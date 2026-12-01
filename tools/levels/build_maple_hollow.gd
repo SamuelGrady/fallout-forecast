@@ -1212,11 +1212,12 @@ func outlying_forest() -> void:
 # ==============================================================================
 
 func markers() -> void:
+	# Under the Ranger Station porch roof, so nobody starts a run in the rain.
 	points("PlayerSpawns", "player_spawn", [
-		Vector2(-5.2, 35.0),
-		Vector2(-2.8, 35.0),
-		Vector2(-5.2, 37.4),
-		Vector2(-2.8, 37.4),
+		Vector2(-8.5, 40.2),
+		Vector2(-10.5, 40.2),
+		Vector2(-9.5, 41.7),
+		Vector2(-12.5, 39.8),
 	])
 
 	# 14 perimeter enemy spawns (all verified clear of obstacles & gravestones!)

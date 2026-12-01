@@ -24,6 +24,20 @@ Chronological log of every change affecting **Fallout Forecast**'s native multip
 
 ---
 
+## 2026-12-01 — Player spawns moved under cover (Pinecrest, Maple Hollow)
+
+- **Versions:** Open Protocol `v1` · `Net.PROTOCOL` `19`
+- **Tiers affected:** Full (`level-markers.json`), Common (spawn behavior)
+- **Breaking:** No. Node names, paths and counts are unchanged; only positions moved.
+- **Changes:**
+  - `maps.pinecrest.player_spawn` `P1`–`P4`: from (±2, 0, 0.5 / 3) on open Main Street to x = -4, -2, 0, 2 at y 0, z 7.75, under the Block B awning.
+  - `maps.maple_hollow.player_spawn` `PlayerSpawn`–`PlayerSpawn4`: from (-5.2 / -2.8, 0.08, 35 / 37.4) to (-8.5, 0.08, 40.2), (-10.5, 0.08, 40.2), (-9.5, 0.08, 41.7), (-12.5, 0.08, 39.8), under the Ranger Station porch roof.
+  - Harbor spawns were already covered and did not move. Every player spawn now passes the roof ray (`roof_ray` in `game-data.json`) at the marker and 0.75 m around it.
+- **Client action:**
+  - **Thin:** None. The server places you.
+  - **Full:** Re-copy `level-markers.json` if you bundle it. A stale copy only matters if you predict your own spawn position before the server's first transform.
+- **Docs updated:** `level-markers.json`
+
 ## 2026-12-01 — Co-op balance pass: 30 s co-op bleed-out, `coop_bleed_out_time` in game data
 
 - **Versions:** Open Protocol `v1` · `Net.PROTOCOL` `19`

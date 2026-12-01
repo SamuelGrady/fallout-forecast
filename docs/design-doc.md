@@ -148,7 +148,7 @@ The game takes place in one quarantined slice of town, 130 × 130 m: a Main Stre
 - **Pinecrest Lane and the cul-de-sac** to the north: ten houses in all along the lane, the circle and Main Street, with garages, carports and porches as shelters, porch pumpkins (it is Oct 31, 1987), and the dead oak in a raised planter at the center. An abandoned ambulance sits in the lane.
 - **Pinecrest Park** in the northwest: the PINECREST water tower (visible from everywhere), a picnic pavilion (shelter), a playground and trees.
 - **Decon showers:** three, in the west garage, at the laundromat and under the gas canopy.
-- **Spawns:** 8 enemy spawns around the edges (both Main St ends, the back fences, the lot, behind the gas station), 7 storm drains plus 15 puddles for Gutters, 12 crate spots, 4 player spawns on Main Street, and the boss anchor over the Main St intersection.
+- **Spawns:** 8 enemy spawns around the edges (both Main St ends, the back fences, the lot, behind the gas station), 7 storm drains plus 15 puddles for Gutters, 12 crate spots, 4 player spawns under the Block B awning on Main Street (every district starts the squad under cover), and the boss anchor over the Main St intersection.
 
 Build order: graybox first, then dress with Kenney City Kit models. Collision boxes are fitted to each model, and the shelters stay simple shapes so their areas are exact.
 

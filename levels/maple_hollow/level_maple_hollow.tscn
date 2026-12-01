@@ -2860,16 +2860,16 @@ shape = SubResource("BoxShape3D_4pgdj")
 [node name="PlayerSpawns" type="Node3D" parent="." unique_id=1096831633]
 
 [node name="PlayerSpawn" type="Marker3D" parent="PlayerSpawns" unique_id=142113754 groups=["player_spawn"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0.08, 35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.08, 40.2)
 
 [node name="PlayerSpawn2" type="Marker3D" parent="PlayerSpawns" unique_id=290177288 groups=["player_spawn"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.08, 35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0.08, 40.2)
 
 [node name="PlayerSpawn3" type="Marker3D" parent="PlayerSpawns" unique_id=1402124838 groups=["player_spawn"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0.08, 37.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0.08, 41.7)
 
 [node name="PlayerSpawn4" type="Marker3D" parent="PlayerSpawns" unique_id=948771277 groups=["player_spawn"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.08, 37.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.08, 39.8)
 
 [node name="EnemySpawns" type="Node3D" parent="." unique_id=1789179094]
 
