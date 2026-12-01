@@ -12,6 +12,9 @@ extends RefCounted
 const WORLD_LAYER := 1 << 0
 const ENEMY_LAYER := 1 << 2
 const MAX_REWIND_MS := 250
+## Clients draw Cumulus eased toward 10 Hz snapshots, so it trails the host by
+## roughly one snapshot gap plus the ease on top of the usual one-way latency.
+const BOSS_EXTRA_REWIND_MS := 120
 
 
 ## Exact ray vs vertical capsule intersection.
@@ -123,18 +126,17 @@ static func cast_rewound(world: World3D, tree: SceneTree, origin: Vector3, dir: 
 		if t >= 0.0:
 			hits.append({"collider": p, "position": origin + dir * t, "rewound_pos": pos, "distance": t})
 
-	# 4. Boss parts (large slow targets — use physics raycast up to wall_dist).
-	if not tree.get_nodes_in_group("boss_parts").is_empty():
-		var boss_exclude := exclude.duplicate()
-		for _i in 4:
-			var bq := PhysicsRayQueryParameters3D.create(origin, origin + dir * wall_dist, ENEMY_LAYER, boss_exclude)
-			var bh := space.intersect_ray(bq)
-			if bh.is_empty():
-				break
-			boss_exclude.append(bh.rid)
-			if bh.collider is Node and (bh.collider as Node).is_in_group("boss_parts"):
-				var bd := origin.distance_to(bh.position)
-				hits.append({"collider": bh.collider, "position": bh.position, "rewound_pos": Vector3.INF, "distance": bd})
+	# 4. Boss parts: analytic spheres at their recorded positions, like enemies.
+	var boss_ms := Time.get_ticks_msec() - clampi(rewind_ms + BOSS_EXTRA_REWIND_MS, 0, MAX_REWIND_MS + BOSS_EXTRA_REWIND_MS)
+	for node in tree.get_nodes_in_group("boss_parts"):
+		var part := node as CollisionObject3D
+		if part == null or not part.is_inside_tree() or (part.collision_layer & ENEMY_LAYER) == 0:
+			continue
+		var pos: Vector3 = part.sample_position(boss_ms) if part.has_method("sample_position") else part.global_position
+		var radius: float = part.hit_radius() if part.has_method("hit_radius") else 1.7
+		var t := _ray_sphere(origin, dir, pos, radius, wall_dist)
+		if t >= 0.0:
+			hits.append({"collider": part, "position": origin + dir * t, "rewound_pos": Vector3.INF, "distance": t})
 
 	hits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.distance < b.distance)
 	if hits.size() > max_hits:

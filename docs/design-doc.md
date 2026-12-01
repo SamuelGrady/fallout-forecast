@@ -91,16 +91,18 @@ The game supports 1–4 players, and shared resources give the team a reason to 
 - **Shared cursed effects.** Some cursed weapons affect the whole team; the Boombox Launcher draws enemies to everyone nearby.
 - **Ping wheel.** Tap Z, middle mouse or D-pad Down to mark what you are looking at. If downed, tap to ask for a revive. Hold to open the radial menu, aim with the mouse or right stick, and release to send. Aim at the center to cancel. Team markers show the sender's suit color, distance and an off-screen direction.
 
-**Scaling by player count** (starting values for tuning)
+**Scaling by player count** (retuned 2026-12-01 after the 3–4 player cloud playtest)
 
-| Players | Enemy count | Enemy health | Decon charges | Crates per Calm |
-| --- | --- | --- | --- | --- |
-| 1 | ×1.0 | ×1.0 | 4 | 3 |
-| 2 | ×1.6 | ×1.1 | 5 | 4 |
-| 3 | ×2.2 | ×1.2 | 6 | 5 |
-| 4 | ×2.8 | ×1.3 | 7 | 6 |
+| Players | Enemy count | Alive cap | Enemy health | Decon charges | Crates per Calm |
+| --- | --- | --- | --- | --- | --- |
+| 1 | ×1.0 | ×1.0 | ×1.0 | 4 | 3 |
+| 2 | ×1.4 | ×1.2 | ×1.05 | 5 | 4 |
+| 3 | ×1.75 | ×1.4 | ×1.1 | 6 | 5 |
+| 4 | ×2.1 | ×1.6 | ×1.15 | 7 | 6 |
 
 In solo play, a downed player gets one self-revive per wave, and Turned is replaced by a respawn at Clearing with half suit integrity.
+
+Co-op pressure limits: at most three infected attack one player at once (the rest hold at range), a downed player has 30 s to be revived (20 s solo, both halved in rain), each spawn group grows by one infected per extra player, and the wave-2 Gutter ambush grows by one Gutter per extra pair of players. Cumulus skips a summon while more than half the alive cap is up, and in co-op the regular final-wave horde stops at half its size once Cumulus arrives.
 
 ## Enemies, boss and weapons
 

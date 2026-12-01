@@ -20,8 +20,12 @@ const SporeCloud := preload("res://enemies/mister/spore_cloud.gd")
 const FeatTracker := preload("res://game/feat_tracker.gd")
 
 ## Index = player count (1-4); from the design doc's scaling table.
-const ENEMY_COUNT_SCALE := [1.0, 1.0, 1.6, 2.2, 2.8]
-const ENEMY_HEALTH_SCALE := [1.0, 1.0, 1.1, 1.2, 1.3]
+## Retuned after the 2026-12-01 3-4 player cloud playtest (squads wiped on wave 2):
+## total wave size, how many may be alive at once, and enemy health all grow
+## slower than squad firepower does.
+const ENEMY_COUNT_SCALE := [1.0, 1.0, 1.4, 1.75, 2.1]
+const ENEMY_ALIVE_SCALE := [1.0, 1.0, 1.2, 1.4, 1.6]
+const ENEMY_HEALTH_SCALE := [1.0, 1.0, 1.05, 1.1, 1.15]
 const DECON_CHARGES := [4, 4, 5, 6, 7]
 
 var decon_charges := 4
@@ -151,9 +155,14 @@ func enemy_health_scale() -> float:
 	return ENEMY_HEALTH_SCALE[player_count()] * escalation * (0.5 if has_mutation("swarm") else 1.0)
 
 
-## How many enemies to keep alive and how fast to spawn them, vs. solo.
+## Total enemies per wave, vs. solo.
 func enemy_spawn_scale() -> float:
 	return ENEMY_COUNT_SCALE[player_count()] * (2.0 if has_mutation("swarm") else 1.0)
+
+
+## How many enemies may be alive at once, vs. solo.
+func enemy_alive_scale() -> float:
+	return ENEMY_ALIVE_SCALE[player_count()] * (2.0 if has_mutation("swarm") else 1.0)
 
 
 func enemy_speed_scale() -> float:

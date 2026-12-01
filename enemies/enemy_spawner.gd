@@ -33,6 +33,8 @@ const NET_HZ := 20.0
 const MIN_ARRIVAL_DISTANCE := 12.0
 const PREFERRED_ARRIVAL_DISTANCE := 45.0
 const MINIBOSS_WAVE := 3
+## Share of the final wave's regular horde that still spawns once Cumulus is up.
+const BOSS_BUDGET_SHARE := 0.5
 
 var _timer := 0.0
 var _next_net_id := 1
@@ -127,8 +129,12 @@ func _physics_process(delta: float) -> void:
 	var downpour := _phase == WeatherManager.Phase.DOWNPOUR
 	var limit := _budget if downpour else ceili(_budget * .35)
 	_timer -= delta
-	var cap := mini(60, roundi(max_alive * spawn_scale))
-	if _timer <= 0.0 and _spawned < limit and alive_count() < cap:
+	if not GameManager.is_solo() and boss_fight():
+		# Co-op: Cumulus brings its own summons, so the regular horde stops at
+		# half the wave instead of flooding the boss fight.
+		_budget = mini(_budget, maxi(_spawned, ceili(_wave_budget(_wave, spawn_scale) * BOSS_BUDGET_SHARE)))
+		limit = mini(limit, _budget)
+	if _timer <= 0.0 and _spawned < limit and alive_count() < alive_cap():
 		_spawn_group_member(limit, downpour)
 	if not _false_clearing_done and GameManager.has_mutation("false_clearing") and WeatherManager.phase == WeatherManager.Phase.DOWNPOUR and _spawned >= ceili(_budget * 0.35):
 		_false_clearing_done = true
@@ -154,6 +160,19 @@ func _physics_process(delta: float) -> void:
 			if enemy.has_method("expose_for_cleanup"):
 				enemy.expose_for_cleanup()
 			enemy.reveal(1.2)
+
+
+## Most infected allowed alive at once (player count and Swarm scaled).
+func alive_cap() -> int:
+	return mini(60, roundi(max_alive * GameManager.enemy_alive_scale()))
+
+
+## Host: Cumulus is alive during its (final) wave.
+func boss_fight() -> bool:
+	for boss in get_tree().get_nodes_in_group("boss"):
+		if not boss.get("dead"):
+			return true
+	return false
 
 
 func _wave_budget(wave: int, spawn_scale: float) -> int:
@@ -205,7 +224,7 @@ func _plan_group(slots: int, downpour: bool) -> bool:
 		return true
 	# Squads clear more per burst. Give them more bodies in each arrival
 	# instead of stretching the same small groups over a much longer wave.
-	var squad_slots := ceili((GameManager.player_count() - 1) * 1.5)
+	var squad_slots := GameManager.player_count() - 1
 	var size := mini(slots, clampi(4 + _wave + squad_slots, 5, 12 + squad_slots))
 	var mix := WavePlan.weights(_wave, downpour)
 	var special_count := 0
@@ -278,7 +297,8 @@ func _run_beat(wave: int) -> void:
 			if origin is Vector3:
 				GameManager.show_banner("GUTTER AMBUSH", Color("#ffc365"), 2.0)
 				_warn_group(origin)
-				for i in 3 + GameManager.player_count():
+				# Solo 3 Gutters, +1 per extra pair of players (4p: 5, was 7).
+				for i in 3 + ceili((GameManager.player_count() - 1) * 0.5):
 					_spawn_extra(gutter_scene, origin, 2.0)
 		_:
 			if wave > WeatherManager.FINAL_WAVE and WavePlan.modifier(wave) == WavePlan.HEAVY_WEATHER:

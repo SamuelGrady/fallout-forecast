@@ -6,6 +6,9 @@ var boss: Node
 var index := -1
 var _mesh: MeshInstance3D
 var _flash_left := 0.0
+## Host: recent world positions for lag-compensated client shots (LagComp).
+var _history: Array[Dictionary] = []
+const HISTORY_LIMIT := 40
 
 
 func _ready() -> void:
@@ -15,6 +18,36 @@ func _ready() -> void:
 	for c in get_children():
 		if c is MeshInstance3D:
 			_mesh = c
+
+
+## Host, online only: the boss calls this once it has moved for the frame.
+func record_position() -> void:
+	_history.append({"ms": Time.get_ticks_msec(), "pos": global_position})
+	if _history.size() > HISTORY_LIMIT:
+		_history.remove_at(0)
+
+
+## Host: interpolated world position at `target_ms` (ticks_msec).
+func sample_position(target_ms: int) -> Vector3:
+	if _history.is_empty() or target_ms >= int(_history[-1].ms):
+		return global_position
+	if target_ms <= int(_history[0].ms):
+		return _history[0].pos
+	for i in range(_history.size() - 1, 0, -1):
+		var a: Dictionary = _history[i - 1]
+		var b: Dictionary = _history[i]
+		if target_ms >= int(a.ms):
+			var span := float(int(b.ms) - int(a.ms))
+			var frac := (float(target_ms - int(a.ms)) / span) if span > 0.0 else 1.0
+			return (a.pos as Vector3).lerp(b.pos as Vector3, clampf(frac, 0.0, 1.0))
+	return global_position
+
+
+## World-space radius of the hit sphere (the boss grows in on spawn).
+func hit_radius() -> float:
+	var cs := get_child(0) as CollisionShape3D
+	var r := (cs.shape as SphereShape3D).radius if cs and cs.shape is SphereShape3D else 1.7
+	return r * global_basis.get_scale().x
 
 
 func take_damage(amount: float, source: Node = null) -> void:

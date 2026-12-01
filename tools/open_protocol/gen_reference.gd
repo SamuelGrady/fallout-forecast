@@ -176,7 +176,7 @@ func _player_constants() -> Dictionary:
 	var out := {}
 	for key in ["walk_speed", "sprint_speed", "crouch_speed", "crawl_speed", "turned_speed", "ground_accel",
 			"air_accel", "jump_velocity", "coyote_time", "jump_buffer", "stand_height", "crouch_height",
-			"downed_height", "crouch_transition_speed", "max_health", "revive_health", "bleed_out_time",
+			"downed_height", "crouch_transition_speed", "max_health", "revive_health", "bleed_out_time", "coop_bleed_out_time",
 			"turned_health", "melee_damage", "melee_range", "melee_cooldown", "max_pitch_degrees"]:
 		out[key] = p.get(key)
 	out["gravity"] = ProjectSettings.get_setting("physics/3d/default_gravity")

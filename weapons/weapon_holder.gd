@@ -395,6 +395,7 @@ func fire() -> void:
 		return
 	_fire_buffer = 0.0
 	var dir := _assist_shot_dir(camera.global_position, -camera.global_basis.z)
+	Telemetry.run_count("shots_sent")
 	if Net.is_host():
 		_host_shot(loot.run_id, selected_serial(), camera.global_position, dir, _aim > 0.5, 0)
 	else:
@@ -819,6 +820,7 @@ func _play_shot(id: String, origin: Vector3, dir: Vector3, traces: Array, ads: b
 	WeaponCombat.play_fx(loot, id, muzzle, traces, local, not (local and predicted), muzzle_model)
 	if not local:
 		return
+	Telemetry.run_count("shots_confirmed")
 	_pending_action = 0.0
 	if not predicted:
 		_local_shot_motion(id, data, ads)

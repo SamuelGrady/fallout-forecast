@@ -651,7 +651,7 @@ func _update_center(player: Player, delta: float) -> void:
 	_reticle.progress = player.interact_progress
 	_reticle.targeted = interacting
 	_reticle.downed = player.state == "downed"
-	_reticle.bleed = player.bleed_left / maxf(player.bleed_out_time, 0.01) if player.state == "downed" else 0.0
+	_reticle.bleed = player.bleed_left / maxf(player.current_bleed_out_time(), 0.01) if player.state == "downed" else 0.0
 	_reticle.bleed_seconds = ceili(player.bleed_left)
 	if interacting:
 		_prompt.show_prompt("USE" if TouchInput.enabled else key, prompt.to_upper())

@@ -11,6 +11,9 @@ extends Node
 ##   and worst frame, and the new >= 100 ms spikes with the events before them
 ##   (Perf marks: scene, phase, first sound, spawn...).
 ## - run_start / run_end: map, players, online or solo, waves, result, time.
+##   run_end also carries this player's combat counters: shots sent vs shots
+##   the host confirmed, downs, Turned, damage dealt to each Cumulus part, the
+##   peak squad size and this client's round-trip time (avg / max).
 ## No names, chat, IPs in the payload or input data. The server sees the IP
 ## as any web server does and does not store it.
 
@@ -29,6 +32,10 @@ var _clock := 0.0
 var _last_snap := {}
 var _last_spike := 0
 var _seq := 0
+## Per-run counters for run_end (see run_count / boss_damage).
+var _run := {}
+var _sample_left := 0.0
+var _last_state := "ok"
 
 
 func _ready() -> void:
@@ -69,6 +76,7 @@ func _send_session() -> void:
 
 
 func _process(delta: float) -> void:
+	_sample_run(delta)
 	_clock += delta / maxf(Engine.time_scale, 0.0001)
 	if _clock < INTERVAL:
 		return
@@ -109,14 +117,58 @@ func _send_perf() -> void:
 		"wave": WeatherManager.wave if GameManager.run_active else 0,
 		"players": GameManager.player_count() if GameManager.run_active else 0,
 		"online": Net.is_online(),
+		"rtt_ms": roundi(Net.local_rtt_ms) if Net.is_online() and not Net.is_host() else 0,
+		"alive": get_tree().get_nodes_in_group("enemies").size() if GameManager.run_active else 0,
 	})
 	_last_snap = now
 
 
-## Main calls this when a run begins on this peer.
+## Main calls this when a run begins on this peer. Player nodes don't exist yet,
+## so online runs count the lobby roster instead.
 func run_started(map_id: String) -> void:
+	_run = {"shots_sent": 0, "shots_confirmed": 0, "downs": 0, "turned": 0,
+		"boss_damage": [0, 0, 0, 0], "peak_players": 0, "rtt_sum": 0.0, "rtt_n": 0, "rtt_max": 0.0}
+	_last_state = "ok"
 	if _active():
-		_enqueue("run_start", {"map": map_id, "online": Net.is_online(), "players": GameManager.player_count()})
+		var players := Net.roster.size() if Net.is_online() and not Net.roster.is_empty() else GameManager.player_count()
+		_enqueue("run_start", {"map": map_id, "online": Net.is_online(), "players": players})
+
+
+## Count a combat event for this run's run_end (e.g. "shots_sent").
+func run_count(key: String, amount := 1) -> void:
+	if _run.has(key):
+		_run[key] = int(_run[key]) + amount
+
+
+## Damage this player dealt to a Cumulus part (0-2 sacs, 3 core).
+func boss_damage(part: int, amount: int) -> void:
+	if _run.has("boss_damage") and part >= 0 and part < 4:
+		_run.boss_damage[part] = int(_run.boss_damage[part]) + amount
+
+
+## Twice a second while a run is live: squad size, local downs and RTT.
+func _sample_run(delta: float) -> void:
+	_sample_left -= delta
+	if _sample_left > 0.0 or _run.is_empty() or not GameManager.run_active or Net.dedicated:
+		return
+	_sample_left = 0.5
+	var players := GameManager.players()
+	_run.peak_players = maxi(int(_run.peak_players), players.size())
+	for p: Node in players:
+		if not p.is_multiplayer_authority():
+			continue
+		var state := str(p.get("state"))
+		if state != _last_state:
+			if state == "downed":
+				_run.downs = int(_run.downs) + 1
+			elif state == "turned":
+				_run.turned = int(_run.turned) + 1
+			_last_state = state
+		break
+	if Net.is_online() and not Net.is_host() and Net.local_rtt_ms > 0.0:
+		_run.rtt_sum = float(_run.rtt_sum) + Net.local_rtt_ms
+		_run.rtt_n = int(_run.rtt_n) + 1
+		_run.rtt_max = maxf(float(_run.rtt_max), Net.local_rtt_ms)
 
 
 func _on_run_finished(won: bool, results: Dictionary) -> void:
@@ -131,8 +183,19 @@ func _on_run_finished(won: bool, results: Dictionary) -> void:
 		"endless": bool(results.get("endless", false)),
 		"endless_score": int(results.get("endless_score", 0)),
 		"seconds": int(results.get("seconds", 0)),
-		"players": (results.get("players", {}) as Dictionary).size() if results.get("players") is Dictionary else 1,
+		# Peak squad size seen during the run; results.players also counts
+		# rejoins under a new peer id, so it can read 5 in a 4-player run.
+		"players": maxi(1, int(_run.get("peak_players", 1))),
 		"online": Net.is_online(),
+		"combat": {
+			"shots_sent": int(_run.get("shots_sent", 0)),
+			"shots_confirmed": int(_run.get("shots_confirmed", 0)),
+			"downs": int(_run.get("downs", 0)),
+			"turned": int(_run.get("turned", 0)),
+			"boss_damage": _run.get("boss_damage", [0, 0, 0, 0]),
+			"rtt_avg_ms": roundi(float(_run.get("rtt_sum", 0.0)) / maxi(1, int(_run.get("rtt_n", 0)))),
+			"rtt_max_ms": roundi(float(_run.get("rtt_max", 0.0))),
+		},
 	})
 
 

@@ -311,6 +311,9 @@ func _process(delta: float) -> void:
 	var drift_rate := 0.85 if core_exposed() else 0.35
 	var drift := Vector3(cos(_t * drift_rate), 0, sin(_t * drift_rate)) * _orbit_radius
 	global_position = _center + drift + Vector3(0, _height + sin(_t * 0.8) * 0.6, 0)
+	if Net.is_online():
+		for part in _parts:
+			part.record_position()
 	# Rain heals it, unless a flare is burning nearby.
 	_burn_left -= delta
 	if _burn_left <= 0.0:
@@ -585,6 +588,9 @@ func _fire_at_player() -> void:
 func _summon() -> void:
 	var spawner := get_parent()
 	if spawner == null or not spawner.has_method("spawn"):
+		return
+	# Already crowded: skip this call-in so the squad gets room to hit the sacs.
+	if spawner.has_method("alive_cap") and spawner.alive_count() > spawner.alive_cap() * 0.5:
 		return
 	var scenes: Array[PackedScene] = [
 		spawner.mister_scene,

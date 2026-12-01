@@ -51,6 +51,13 @@ var _path := PackedVector3Array()
 var _path_index := 0
 
 const WAYPOINT_REACHED := 0.4
+## Co-op: most infected allowed to swing at one player at once. The rest hold
+## at range and retry, so one cornered player isn't deleted by the whole horde.
+const ATTACK_TOKENS_PER_PLAYER := 3
+## How long one swing holds its token (windup 0.45 s + recovery 0.5 s).
+const ATTACK_TOKEN_MS := 1000
+## victim instance id -> {enemy instance id: token expiry ticks_msec}. Host only.
+static var _attack_tokens: Dictionary = {}
 const REPATH_INTERVAL := 1.5
 const POS_HISTORY_LIMIT := 24
 
@@ -181,8 +188,11 @@ func _physics_process(delta: float) -> void:
 				and (is_lure or _has_attack_los(target))
 		if in_range:
 			if _attack_timer <= 0.0 and not is_lure:
-				_attack_timer = data.attack_cooldown
-				_begin_attack(target, data.damage * damage_multiplier())
+				if _take_attack_token(target):
+					_attack_timer = data.attack_cooldown
+					_begin_attack(target, data.damage * damage_multiplier())
+				else:
+					_attack_timer = randf_range(0.2, 0.4)
 			move = in_range_move(to_target, buff)
 		else:
 			# Re-path when the target has moved, or every REPATH_INTERVAL in case
@@ -841,6 +851,26 @@ func _can_attack(victim: Node3D) -> bool:
 		return false
 	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, victim.global_position + Vector3.UP, 1)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Co-op swing budget per player (ATTACK_TOKENS_PER_PLAYER). Solo, minibosses
+## and Turned players are never limited.
+func _take_attack_token(victim: Node3D) -> bool:
+	if miniboss_wave > 0 or GameManager.is_solo() or not victim.is_in_group("players"):
+		return true
+	var now := Time.get_ticks_msec()
+	var key := victim.get_instance_id()
+	var holders: Dictionary = _attack_tokens.get(key, {})
+	for id: int in holders.keys():
+		if int(holders[id]) <= now or not is_instance_id_valid(id):
+			holders.erase(id)
+	var me := get_instance_id()
+	if not holders.has(me) and holders.size() >= ATTACK_TOKENS_PER_PLAYER:
+		_attack_tokens[key] = holders
+		return false
+	holders[me] = now + ATTACK_TOKEN_MS
+	_attack_tokens[key] = holders
+	return true
 
 
 func _begin_attack(victim: Node3D, amount: float) -> void:

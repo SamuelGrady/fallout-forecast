@@ -55,6 +55,8 @@ const ModelStyle := preload("res://props/model_style.gd")
 @export var max_health := 100.0
 @export var revive_health := 50.0
 @export var bleed_out_time := 20.0
+## Co-op bleed-out: longer, so a teammate can fight through the horde to revive.
+@export var coop_bleed_out_time := 30.0
 @export var turned_health := 60.0
 @export var melee_damage := 15.0
 @export var melee_range := 2.2
@@ -686,8 +688,13 @@ func on_clearing() -> void:
 			teleport((spawns.pick_random() as Node3D).global_transform)
 
 
+## Seconds a downed player has before bleeding out (solo vs co-op).
+func current_bleed_out_time() -> float:
+	return bleed_out_time if GameManager.is_solo() else coop_bleed_out_time
+
+
 func _go_down() -> void:
-	bleed_left = bleed_out_time
+	bleed_left = current_bleed_out_time()
 	_set_state("downed")
 
 
@@ -1211,6 +1218,8 @@ func _apply_hits(hits: Array) -> void:
 		critical = critical or row[1]
 		if row[3] > 0:
 			show_damage(row[2], row[3], row[1], row[4])
+			if int(row[4]) >= 900000:
+				Telemetry.boss_damage(int(row[4]) - 900000, int(row[3]))
 	local_hit(killed, critical, Vector3.ZERO, 0)
 
 

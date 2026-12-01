@@ -15,6 +15,8 @@ extends Node
 const RESULTS_DELAY := 5.0
 const HEARTBEAT_EVERY := 15.0
 const STATUS_EVERY := 300.0
+## During a run: log tick time, alive infected and client RTTs this often.
+const RUN_PERF_EVERY := 60.0
 
 var _port := 7777
 var _thin_port := 7780
@@ -27,6 +29,11 @@ var _heartbeat_left := 0.0
 var _status_left := STATUS_EVERY
 var _in_run := false
 var _run_serial := 0
+var _perf_left := RUN_PERF_EVERY
+var _perf_frames := 0
+var _perf_total := 0.0
+var _perf_worst := 0.0
+var _perf_alive_peak := 0
 
 
 func _ready() -> void:
@@ -134,6 +141,37 @@ func _process(delta: float) -> void:
 	if _status_left <= 0.0:
 		_status_left = STATUS_EVERY
 		_log("status: %d player(s), %s" % [Net.roster.size(), _state_text()])
+	_track_run_perf(delta)
+
+
+## One line a minute while a run is live, so co-op balance and lag reports can
+## be checked against the server's own tick rate and load (`docker logs`).
+func _track_run_perf(delta: float) -> void:
+	if not _in_run or not GameManager.run_active:
+		_perf_left = RUN_PERF_EVERY
+		_perf_frames = 0
+		_perf_total = 0.0
+		_perf_worst = 0.0
+		_perf_alive_peak = 0
+		return
+	_perf_frames += 1
+	_perf_total += delta
+	_perf_worst = maxf(_perf_worst, delta)
+	_perf_alive_peak = maxi(_perf_alive_peak, get_tree().get_nodes_in_group("enemies").size())
+	_perf_left -= delta
+	if _perf_left > 0.0:
+		return
+	var rtts: Array[String] = []
+	for peer: int in Net.peer_rtt_ms:
+		rtts.append("%d:%dms" % [peer, roundi(float(Net.peer_rtt_ms[peer]))])
+	_log("run perf: wave %d, %d player(s), tick avg %.1f ms worst %.1f ms, alive peak %d, rtt [%s]" % [
+		WeatherManager.wave, GameManager.player_count(), _perf_total * 1000.0 / maxi(1, _perf_frames),
+		_perf_worst * 1000.0, _perf_alive_peak, ", ".join(rtts)])
+	_perf_left = RUN_PERF_EVERY
+	_perf_frames = 0
+	_perf_total = 0.0
+	_perf_worst = 0.0
+	_perf_alive_peak = 0
 
 
 func _on_peer_joined(peer_id: int) -> void:
