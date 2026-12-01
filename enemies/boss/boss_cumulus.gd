@@ -49,6 +49,12 @@ var _anchor := Vector3.ZERO
 var _height := 0.0
 var _orbit_radius := 0.0
 var _t := 0.0
+## Sac orbit angle (radians). Integrated so it never jumps when a sac pops.
+## The host's value rides _sync; clients ease toward it, so the sacs they
+## shoot at sit where the host (and its lag compensation) has them.
+var _orbit_angle := 0.0
+## Client: the host's orbit angle from the last _sync, advanced locally.
+var _net_orbit := NAN
 var _burn_left := 0.0
 var _net_left := 0.0
 var _spore_timer := 3.0
@@ -266,7 +272,13 @@ func _process(delta: float) -> void:
 	if _storm_crown_inner:
 		_storm_crown_inner.rotation.y += delta * 1.55
 		_storm_crown_inner.rotation.x = -0.26 + cos(_t * 1.7) * 0.1
-	var sac_orbit := _t * (0.55 + 0.22 * (3 - sacs_left))
+	var orbit_rate := 0.55 + 0.22 * (3 - sacs_left)
+	_orbit_angle = fposmod(_orbit_angle + delta * orbit_rate, TAU)
+	if not Net.is_host() and not is_nan(_net_orbit):
+		_net_orbit = fposmod(_net_orbit + delta * orbit_rate, TAU)
+		var orbit_error := wrapf(_net_orbit - _orbit_angle, -PI, PI)
+		_orbit_angle += orbit_error if absf(orbit_error) > 0.6 else orbit_error * minf(1.0, delta * 6.0)
+	var sac_orbit := _orbit_angle
 	for i in mini(3, _parts.size()):
 		var sac := _parts[i] as Node3D
 		if is_instance_valid(sac) and sac.visible:
@@ -291,7 +303,7 @@ func _process(delta: float) -> void:
 		_net_left -= delta
 		if _net_left <= 0.0:
 			_net_left = 0.1
-			Net.rpc_to_run(_sync, [global_position, part_health, sacs_left, _burn_left])
+			Net.rpc_to_run(_sync, [global_position, part_health, sacs_left, _burn_left, _orbit_angle])
 	if not Net.is_host():
 		# Ease toward the last synced position so the 10 Hz updates glide.
 		if _net_pos != Vector3.INF and not dead:
@@ -511,9 +523,10 @@ func _follow_focus(delta: float) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _sync(pos: Vector3, parts: Array, sacs: int, burn: float) -> void:
+func _sync(pos: Vector3, parts: Array, sacs: int, burn: float, orbit: float) -> void:
 	if Net.is_host():
 		return
+	_net_orbit = fposmod(orbit, TAU)
 	if _net_pos == Vector3.INF or global_position.distance_to(pos) > 25.0:
 		global_position = pos
 	_net_pos = pos

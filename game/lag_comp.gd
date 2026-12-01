@@ -12,8 +12,10 @@ extends RefCounted
 const WORLD_LAYER := 1 << 0
 const ENEMY_LAYER := 1 << 2
 const MAX_REWIND_MS := 250
-## Clients draw Cumulus eased toward 10 Hz snapshots, so it trails the host by
-## roughly one snapshot gap plus the ease on top of the usual one-way latency.
+## Clients draw Cumulus's body eased toward 10 Hz snapshots, so it trails the
+## host by roughly one snapshot gap plus the ease on top of the usual one-way
+## latency. The sac orbit angle is synced and advanced locally, so it only
+## trails by the usual rewind.
 const BOSS_EXTRA_REWIND_MS := 120
 
 
@@ -128,11 +130,12 @@ static func cast_rewound(world: World3D, tree: SceneTree, origin: Vector3, dir: 
 
 	# 4. Boss parts: analytic spheres at their recorded positions, like enemies.
 	var boss_ms := Time.get_ticks_msec() - clampi(rewind_ms + BOSS_EXTRA_REWIND_MS, 0, MAX_REWIND_MS + BOSS_EXTRA_REWIND_MS)
+	var orbit_ms := target_ms
 	for node in tree.get_nodes_in_group("boss_parts"):
 		var part := node as CollisionObject3D
 		if part == null or not part.is_inside_tree() or (part.collision_layer & ENEMY_LAYER) == 0:
 			continue
-		var pos: Vector3 = part.sample_position(boss_ms) if part.has_method("sample_position") else part.global_position
+		var pos: Vector3 = part.sample_position(boss_ms, orbit_ms) if part.has_method("sample_position") else part.global_position
 		var radius: float = part.hit_radius() if part.has_method("hit_radius") else 1.7
 		var t := _ray_sphere(origin, dir, pos, radius, wall_dist)
 		if t >= 0.0:

@@ -21,26 +21,39 @@ func _ready() -> void:
 
 
 ## Host, online only: the boss calls this once it has moved for the frame.
+## Stores the boss center too, so the body and the sac orbit can be rewound
+## by different amounts (clients draw them with different delays).
 func record_position() -> void:
-	_history.append({"ms": Time.get_ticks_msec(), "pos": global_position})
+	var center: Vector3 = (boss as Node3D).global_position if boss is Node3D else global_position
+	_history.append({"ms": Time.get_ticks_msec(), "pos": global_position, "center": center})
 	if _history.size() > HISTORY_LIMIT:
 		_history.remove_at(0)
 
 
-## Host: interpolated world position at `target_ms` (ticks_msec).
-func sample_position(target_ms: int) -> Vector3:
-	if _history.is_empty() or target_ms >= int(_history[-1].ms):
-		return global_position
+## Host: world position at `target_ms` (ticks_msec). With `orbit_ms` >= 0 the
+## boss center is taken at `target_ms` and this part's offset from it at
+## `orbit_ms`.
+func sample_position(target_ms: int, orbit_ms := -1) -> Vector3:
+	if orbit_ms < 0:
+		return _sample("pos", target_ms)
+	return _sample("center", target_ms) + _sample("pos", orbit_ms) - _sample("center", orbit_ms)
+
+
+func _sample(key: String, target_ms: int) -> Vector3:
+	if _history.is_empty():
+		return global_position if key == "pos" else ((boss as Node3D).global_position if boss is Node3D else global_position)
+	if target_ms >= int(_history[-1].ms):
+		return _history[-1][key]
 	if target_ms <= int(_history[0].ms):
-		return _history[0].pos
+		return _history[0][key]
 	for i in range(_history.size() - 1, 0, -1):
 		var a: Dictionary = _history[i - 1]
 		var b: Dictionary = _history[i]
 		if target_ms >= int(a.ms):
 			var span := float(int(b.ms) - int(a.ms))
 			var frac := (float(target_ms - int(a.ms)) / span) if span > 0.0 else 1.0
-			return (a.pos as Vector3).lerp(b.pos as Vector3, clampf(frac, 0.0, 1.0))
-	return global_position
+			return (a[key] as Vector3).lerp(b[key] as Vector3, clampf(frac, 0.0, 1.0))
+	return _history[-1][key]
 
 
 ## World-space radius of the hit sphere (the boss grows in on spawn).
