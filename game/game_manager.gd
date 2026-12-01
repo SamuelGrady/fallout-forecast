@@ -27,6 +27,8 @@ const ENEMY_COUNT_SCALE := [1.0, 1.0, 1.4, 1.75, 2.1]
 const ENEMY_ALIVE_SCALE := [1.0, 1.0, 1.2, 1.4, 1.6]
 const ENEMY_HEALTH_SCALE := [1.0, 1.0, 1.05, 1.1, 1.15]
 const DECON_CHARGES := [4, 4, 5, 6, 7]
+## Clearing tops every carried ammo type up to this share of its cap.
+const CLEARING_AMMO_FLOOR := 0.5
 
 var decon_charges := 4
 var decon_max := 4
@@ -454,6 +456,9 @@ func _on_phase_changed(phase: int, _wave: int) -> void:
 				spawn_boss()
 		WeatherManager.Phase.CLEARING:
 			crates.end_wave()
+			# Between-wave resupply: everyone starts the next wave at least half stocked.
+			for p in players():
+				RunLoot.holder(p).top_up_ammo(CLEARING_AMMO_FLOOR)
 			var newly_cleared := _wave > _waves_survived
 			if newly_cleared:
 				_waves_survived = _wave

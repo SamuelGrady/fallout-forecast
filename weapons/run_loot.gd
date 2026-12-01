@@ -212,7 +212,12 @@ func _collect_supply(flavor: String, player: Node) -> bool:
 		holder(player).earn_scrap(roundi(SCRAP_VALUES[flavor] * GameManager.scrap_pickup_scale()))
 		return true
 	var collected := false
-	if flavor in ["ammo", "supply", "ammo_box"]:
+	if flavor == "ammo":
+		# Infected ammo drops feed the whole squad, not just whoever walked over it.
+		for teammate: Node in GameManager.players():
+			if teammate.get("state") in ["ok", "downed"] and holder(teammate).collect_ammo():
+				collected = true
+	elif flavor in ["supply", "ammo_box"]:
 		collected = holder(player).collect_ammo(flavor == "ammo_box")
 	if flavor in ["health", "supply"] and player.health < player.max_health:
 		player.heal(20.0)

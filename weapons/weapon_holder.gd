@@ -10,6 +10,8 @@ signal thrown(id: String)
 
 const HIT_MASK := 1 | 4
 const SLOT_COUNT := 5
+## Minimum ammo pickup as a share of the reserve cap (see collect_ammo).
+const AMMO_PICKUP_CAP_SHARE := 0.15
 const SPRINT_RAISE := 0.15
 ## Quick-throw pouches (Frag Grenade / Shield Dome) live outside the 5 slots.
 const THROW_COOLDOWN := 0.35
@@ -962,8 +964,11 @@ func collect_ammo(full := false) -> bool:
 	var types := _carried_types()
 	for type: String in types:
 		var old := int(reserves.get(type, 0))
-		var amount := maxi(1, roundi(types[type] * GameManager.ammo_pickup_fraction()))
 		var cap: int = ItemCatalog.CAPS[type]
+		# A pickup is the larger of a share of a magazine or 15% of the reserve
+		# cap (scaled the same way by Magnet Hands), so automatics aren't starved.
+		var fraction := GameManager.ammo_pickup_fraction()
+		var amount := maxi(1, maxi(roundi(types[type] * fraction), roundi(cap * AMMO_PICKUP_CAP_SHARE * fraction / 0.4)))
 		var total := cap if full else mini(old + amount, cap)
 		if total > old:
 			reserves[type] = total
@@ -971,6 +976,21 @@ func collect_ammo(full := false) -> bool:
 	if collected:
 		send_state(false)
 	return collected
+
+## Host: raise every carried ammo type to at least `fraction` of its cap
+## (the between-wave resupply at Clearing).
+func top_up_ammo(fraction: float) -> bool:
+	if not Net.is_host():
+		return false
+	var changed := false
+	for type: String in _carried_types():
+		var floor_amount := roundi(int(ItemCatalog.CAPS[type]) * fraction)
+		if int(reserves.get(type, 0)) < floor_amount:
+			reserves[type] = floor_amount
+			changed = true
+	if changed:
+		send_state(false)
+	return changed
 
 func earn_scrap(amount: int) -> void:
 	if not Net.is_host():

@@ -420,6 +420,9 @@ func _open_airdrop() -> void:
 	var wave := WeatherManager.wave
 	var weapons := GameManager.player_count() + loot.airdrop_bonus_weapons(wave)
 	var supplies := loot.airdrop_supplies(wave)
+	# A full ammo box for every player in each airdrop.
+	for i in GameManager.player_count() - supplies.count("ammo_box"):
+		supplies.append("ammo_box")
 	var tier := loot.airdrop_tier(wave)
 	var reward_count := weapons + supplies.size()
 	var space := registry.get_world_3d().direct_space_state

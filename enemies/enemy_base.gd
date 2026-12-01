@@ -672,7 +672,9 @@ func die() -> void:
 		drops.append([global_position, "scrap_large"])
 	elif room and (not is_small or randf() < 0.35):
 		drops.append([global_position, "scrap"])
-	if room and randf() < BONUS_DROP_CHANCE:
+	# Scaled so each player sees about as many bonus drops as in solo.
+	var bonus_chance := BONUS_DROP_CHANCE * GameManager.player_count() / GameManager.enemy_count_scale()
+	if room and randf() < bonus_chance:
 		var bonus_kind: String = BONUS_DROP_KINDS[randi() % BONUS_DROP_KINDS.size()]
 		var bonus_offset := Vector3(0.55, 0.0, 0.0).rotated(Vector3.UP, randf() * TAU)
 		drops.append([global_position + bonus_offset, bonus_kind])
